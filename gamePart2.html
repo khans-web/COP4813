@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="description" content="Educational Game for Naushad Khan's Web Development Portfolio">
+  <title>Educational Game Prototype - Naushad Khan's Web Development Portfolio</title>
+
+  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+  <script src="https://code.jquery.com/ui/1.13.3/jquery-ui.min.js"></script>
+
+<style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 40px;
+      text-align: center;
+      background-color: #d6e4f0;
+    }
+
+    h1 {
+      color: #2c3e50;
+    }
+
+    .intro {
+      max-width: 700px;
+      margin: 20px auto;
+      font-size: 16px;
+      line-height: 1.6;
+      color: #334155;
+    }
+
+    #sddm {
+      position: relative;
+      margin: 0 -40px 20px;
+      padding: 0;
+      list-style: none;
+      z-index: 1000;
+      display: block;
+      background: #2c3e50;
+      text-align: center;
+    }
+
+    #sddm li {
+      display: inline-block;
+      list-style: none;
+      position: relative;
+    }
+
+    #sddm li a {
+      display: block;
+      padding: 12px 25px;
+      color: white;
+      background: transparent;
+      text-decoration: none;
+    }
+
+    #sddm li a:hover {
+      background: #34495e;
+    }
+
+    #sddm li a.active {
+      background: #2e86de;
+    }
+
+    #sddm li div {
+      position: absolute;
+      top: 100%;
+      left: 0;
+      visibility: hidden;
+      margin: 0;
+      padding: 0;
+      background: #34495e;
+      border: none;
+      min-width: 280px;
+      z-index: 1001;
+      text-align: left;
+    }
+
+    #sddm li div a {
+      display: block;
+      padding: 10px 18px;
+      color: white;
+      font-weight: bold;
+      background: transparent;
+      white-space: nowrap;
+      text-decoration: none;
+    }
+
+    #sddm li div a:hover {
+      background: #2e86de;
+      color: white;
+    }
+
+    /* Flood Game styles */
+
+    #hud {
+      display: flex; gap: 25px; justify-content: center;
+      font-family: Arial, sans-serif; margin-bottom: 10px;
+      font-size: 18px; color: #2c3e50;
+    }
+
+    #wordDisplay { font-weight: bold; letter-spacing: 3px; }
+    #wordDisplay span { color: #94a3b8; }
+    #wordDisplay .done { color: #2e86de; }
+
+    #playArea {
+      width: fit-content; margin: 0 auto;
+      display: flex; align-items: flex-start;
+    }
+
+    #gauge {
+      position: relative; width: 50px; height: 400px;
+      border-right: 2px solid #2e86de; margin-right: 5px;
+    }
+    #gauge .tick {
+      position: absolute; right: 0; width: 10px; height: 2px; background: #2e86de;
+    }
+    #gauge .tick span {
+      position: absolute; right: 14px; top: -8px;
+      font-family: Arial, sans-serif; font-size: 12px; color: #2c3e50;
+    }
+
+    #floodGame {
+      position: relative; width: 500px; height: 400px;
+      background: #eaf2f8;
+      border: 2px solid #2e86de; border-radius: 8px; overflow: hidden;
+    }
+
+    .drop {
+      position: absolute; top: -40px; width: 36px; height: 36px;
+      background: #2e86de; color: #fff; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-family: Arial, sans-serif; font-size: 20px; font-weight: bold;
+      cursor: pointer; user-select: none;
+    }
+
+    #cup {
+      position: absolute; top: 355px; left: 215px; width: 70px; height: 45px;
+      background: #2c3e50; border-top: 4px solid #2e86de;
+      border-radius: 0 0 10px 10px;
+      transform-origin: 50% 100%;   
+      /* tip from the bottom, like a real cup */
+      cursor: grab;
+    }
+    #cup:active { cursor: grabbing; }
+
+    /* dump animation: tip left, hold, come back upright */
+    @keyframes dump {
+      0%   { transform: rotate(0deg); }
+      40%  { transform: rotate(-45deg); }
+      70%  { transform: rotate(-45deg); }
+      100% { transform: rotate(0deg); }
+    }
+    #cup.dumping { animation: dump 0.8s ease-in-out; }
+
+    #water {
+      position: absolute; bottom: 0; left: 0; width: 100%; height: 0%;
+      background: rgba(46, 134, 222, 0.55); transition: height 0.2s linear;
+    }
+
+    #mathModal {
+      position: absolute; top: 120px; left: 50%; transform: translateX(-50%);
+      background: #ffffff; border: 2px solid #2e86de; border-radius: 8px;
+      padding: 15px 25px; text-align: center; display: none;
+      font-family: Arial, sans-serif; z-index: 10;
+    }
+    #mathQuestion { font-size: 24px; font-weight: bold; color: #2c3e50; margin: 10px 0; }
+    #mathAnswer {
+      width: 90px; padding: 6px; border: 1px solid #93c5fd; border-radius: 4px;
+      font-size: 18px; text-align: center;
+    }
+
+    #gameControls { text-align: center; margin-top: 10px; }
+
+    #gameControls button {
+      background: #2e86de; color: #fff; border: none;
+      padding: 8px 16px; border-radius: 4px; cursor: pointer; font-size: 15px;
+    }
+    #gameControls button:hover { background: #2c3e50; }
+    #gameControls button:disabled { background: #93c5fd; cursor: default; }
+
+    #gameOver {
+      position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(255, 255, 255, 0.92); display: none;
+      flex-direction: column; align-items: center; justify-content: center;
+      font-family: Arial, sans-serif;
+    }
+    #gameOver h2 { color: #2c3e50; }
+
+    @keyframes fall {
+      from { top: -40px; }
+      to   { top: 100%; }
+    }
+</style>
+
+</head>
+<body>
+
+<main>
+
+<h1>Assignment 14 - Flood Game Updated</h1>
+
+<ul id="sddm">
+
+    <li>
+        <a href="index.html">Home</a>
+    </li>
+
+    <li>
+        <a href="#"
+           onmouseover="mopen('m2')"
+           onmouseout="mclosetime()">Courses</a>
+        <div id="m2"
+             onmouseover="mcancelclosetime()"
+             onmouseout="mclosetime()">
+            <a href="webprogramming.html">Web Programming</a>
+        </div>
+    </li>
+
+    <li>
+        <a href="#"
+           class="active"
+           onmouseover="mopen('m3')"
+           onmouseout="mclosetime()">Assignment</a>
+        <div id="m3"
+             onmouseover="mcancelclosetime()"
+             onmouseout="mclosetime()">
+            <a href="assignment1/index.html">Assignment 1</a>
+            <a href="index.html">Assignment 2</a>
+            <a href="form.html">Assignment 3 - Form</a>
+            <a href="plot.html">Assignment 4 - Plot</a>
+            <a href="spirograph.html">Assignment 5 - Spirograph</a>
+            <a href="json.html">Assignment 6 - JSON</a>
+            <a href="draganddrop.html">Assignment 7 - Drag & Drop</a>
+            <a href="animation.html">Assignment 9 - Snake Animation Game</a>
+            <a href="mobile_index.html">Assignment 10 - Mobile Home</a>
+            <a href="mobile_analysis.html">Assignment 10 - Mobile Analysis Result</a>
+            <a href="dynamic.html">Assignment 11 - Class Planner</a>
+            <a href="cms.html">Assignment 12 - CMS Review</a>
+            <a href="game.html">Assignment 13 - Flood Game Prototype</a>
+            <a href="gamePart2.html">Assignment 14 - Flood Game Updated</a>
+        </div>
+    </li>
+</ul>
+
+<p class="intro">
+    Inspired by the recent flooding here is an educational game about flooding: catch the raindrops by dragging the cup to spell weather
+    words, solve math problems to pump water out, and keep the flood below 100%.
+</p>
+
+<div id="hud">
+    <span>Words: <span id="score">0</span></span>
+    <span>Spell: <span id="wordDisplay"></span></span>
+</div>
+
+<div id="playArea">
+    <div id="gauge">
+        <div class="tick" style="bottom: 0;"><span>0%</span></div>
+        <div class="tick" style="bottom: 25%;"><span>25%</span></div>
+        <div class="tick" style="bottom: 50%;"><span>50%</span></div>
+        <div class="tick" style="bottom: 75%;"><span>75%</span></div>
+        <div class="tick" style="bottom: 100%;"><span>100%</span></div>
+    </div>
+    <div id="floodGame">
+        <div id="water"></div>
+        <div id="cup"></div>
+        <div id="mathModal">
+            <p>Pump water out! Solve:</p>
+            <p id="mathQuestion"></p>
+            <input id="mathAnswer" type="number">
+            <button id="mathSubmit">Pump it</button>
+        </div>
+        <div id="gameOver">
+            <h2 id="endTitle">The streets flooded!</h2>
+            <p id="finalStats"></p>
+        </div>
+    </div>
+</div>
+
+<div id="gameControls">
+    <button id="startBtn">Start</button>
+    <button id="pumpBtn">Pump water (-20%)</button>
+</div>
+
+<div class="intro" style="text-align: left;">
+    <h3>How to play</h3>
+    <p>Using your mouse drag the cup left and right to catch the next letter of the 
+    weather word shown at the top; a wrong letter tips the cup over, dumps everything 
+    out, spills into the flood, and the word starts over. Missed drops raise the flood. 
+    Finish a word to earn a point, learn what it means, and drain 10% of the water. 
+    The pump also drop water by 20%: click it and solve the math problem. 
+    Spell 10 words to win; the game ends if the water reaches 100%.</p>
+</div>
+</main>
+
+<footer>
+    Made by Naushad Khan for COP 4813, 2026
+</footer>
+
+<script>
+
+var timeout = 500;
+var closetimer = 0;
+
+function mopen(id) {
+    mcancelclosetime();
+    var all = document.querySelectorAll('#sddm li div');
+    for (var i = 0; i < all.length; i++) {
+        all[i].style.visibility = 'hidden';
+    }
+    var dd = document.getElementById(id);
+    if (dd) {
+        dd.style.visibility = 'visible';
+    }
+}
+
+function mclosetime() {
+    closetimer = window.setTimeout(mclose, timeout);
+}
+
+function mcancelclosetime() {
+    if (closetimer) {
+        window.clearTimeout(closetimer);
+        closetimer = 0;
+    }
+}
+
+function mclose() {
+    var all = document.querySelectorAll('#sddm li div');
+    for (var i = 0; i < all.length; i++) {
+        all[i].style.visibility = 'hidden';
+    }
+}
+
+document.addEventListener('click', mclose);
+
+// Assignment 13: Flood Game
+
+const game = document.getElementById('floodGame');
+const water = document.getElementById('water');
+const cup = document.getElementById('cup');
+const startBtn = document.getElementById('startBtn');
+const pumpBtn = document.getElementById('pumpBtn');
+const mathModal = document.getElementById('mathModal');
+const mathQuestion = document.getElementById('mathQuestion');
+const mathInput = document.getElementById('mathAnswer');
+const mathSubmit = document.getElementById('mathSubmit');
+
+const FALL_TIME = 4000;
+const SPAWN_RATE = 1200;
+const WIN_SCORE = 10;          // one point per completed word
+const DUMP_TIME = 800;         // how long the dump animation lasts
+
+const WORDS = [
+    { word: 'RAIN',     def: 'liquid water falling from clouds' },
+    { word: 'STORM',    def: 'violent weather with heavy rain and wind' },
+    { word: 'FLOOD',    def: 'water overflowing onto normally dry land' },
+    { word: 'DROUGHT',  def: 'a long period with very little rain' },
+    { word: 'HAIL',     def: 'ice pellets that fall during thunderstorms' },
+    { word: 'SLEET',    def: 'rain that freezes into ice pellets before landing' },
+    { word: 'MONSOON',  def: 'a seasonal wind that brings months of heavy rain' },
+    { word: 'CYCLONE',  def: 'a rotating storm system around a low-pressure center' },
+    { word: 'DRIZZLE',  def: 'very light, fine rain' },
+    { word: 'TORNADO',  def: 'a violently rotating column of air touching the ground' }
+];
+
+let level = 0, score = 0, playing = false, startTime = 0;
+let spawnTimer, drainTimer, catchTimer;
+let currentAnswer = null;
+let currentWord = null, wordIndex = 0, wordPos = 0;
+let dumping = false;
+
+startBtn.addEventListener('click', start);
+pumpBtn.addEventListener('click', pump);
+mathSubmit.addEventListener('click', checkAnswer);
+mathInput.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') checkAnswer();
+});
+
+// jQuery same as the drag & drop assignment:
+$(function () {
+    $('#cup').draggable({
+        axis: 'x',
+        containment: '#floodGame'
+    });
+});
+
+function rand(min, max) {
+    return Math.floor(Math.random() * (max - min + 1)) + min;
+}
+
+function makeProblem() {
+    var a = rand(2, 20), b = rand(2, 20);
+    return { text: a + ' + ' + b, answer: a + b };
+}
+
+// words come strictly one after another, wrapping back to the start
+function pickWord() {
+    currentWord = WORDS[wordPos % WORDS.length];
+    wordPos++;
+    wordIndex = 0;
+    updateWordDisplay();
+}
+
+function updateWordDisplay() {
+    var el = document.getElementById('wordDisplay');
+    el.innerHTML = '';
+    for (var i = 0; i < currentWord.word.length; i++) {
+        var s = document.createElement('span');
+        s.textContent = currentWord.word[i];
+        if (i < wordIndex) s.className = 'done';
+        el.appendChild(s);
+    }
+}
+
+function start() {
+    level = 0; score = 0;
+    playing = true; startTime = Date.now();
+    game.querySelectorAll('.drop').forEach(function (d) { d.remove(); });
+    startBtn.disabled = true;
+    pumpBtn.disabled = false;
+    pumpBtn.textContent = 'Pump water (-20%)';
+    mathModal.style.display = 'none';
+    document.getElementById('gameOver').style.display = 'none';
+    // center the cup (jQuery UI moves it with left/top styles)
+    $(cup).css('left', (game.clientWidth - cup.offsetWidth) / 2 + 'px');
+    pickWord();
+    updateHUD();
+    resumeGame();
+}
+
+function pauseGame() {
+    clearInterval(spawnTimer);
+    clearInterval(drainTimer);
+    clearInterval(catchTimer);
+    game.querySelectorAll('.drop').forEach(function (d) {
+        clearTimeout(d._landTimer);
+        d.style.animationPlayState = 'paused';
+    });
+}
+
+function resumeGame() {
+    spawnTimer = setInterval(spawnDrop, SPAWN_RATE);
+    drainTimer = setInterval(drain, 200);
+    catchTimer = setInterval(checkCatches, 50);
+    game.querySelectorAll('.drop').forEach(function (d) {
+        d.style.animationPlayState = '';
+        d._landTimer = setTimeout(function () {
+            if (d.isConnected) landDrop(d);
+        }, FALL_TIME);
+    });
+}
+
+function spawnDrop() {
+    // favor letters and decoys too
+    var needed = currentWord.word.slice(wordIndex).split('');
+    var letter;
+    if (needed.length > 0 && Math.random() < 0.65) {
+        letter = needed[Math.floor(Math.random() * needed.length)];
+    } else {
+        letter = String.fromCharCode(65 + Math.floor(Math.random() * 26));
+    }
+
+    var drop = document.createElement('div');
+    drop.className = 'drop';
+    drop.textContent = letter;
+    drop.style.left = Math.random() * 90 + '%';
+    drop.style.animation = 'fall ' + FALL_TIME + 'ms linear forwards';
+    game.appendChild(drop);
+    drop._landTimer = setTimeout(function () {
+        if (drop.isConnected) landDrop(drop);
+    }, FALL_TIME);
+}
+
+// every 50ms, check each drop: caught by the cup, or landed on the water
+function checkCatches() {
+    if (dumping) return;   // can't catch while the cup is tipped over
+    var cupRect = cup.getBoundingClientRect();
+    var gameRect = game.getBoundingClientRect();
+    var surfaceY = gameRect.bottom - game.clientHeight * (level / 100);
+    var drops = game.querySelectorAll('.drop');
+    for (var i = 0; i < drops.length; i++) {
+        var r = drops[i].getBoundingClientRect();
+        var overCup = r.right > cupRect.left && r.left < cupRect.right;
+        if (overCup) {
+            // caught once the drop sinks 10px into the cup's rim
+            if (r.bottom >= cupRect.top + 10) {
+                catchDrop(drops[i]);
+                return;
+            }
+        } else if (r.bottom >= surfaceY) {
+            // drop hit the water surface: it lands and raises the flood
+            landDrop(drops[i]);
+            return;
+        }
+    }
+}
+
+function catchDrop(drop) {
+    var letter = drop.textContent;
+    drop.remove();
+    if (letter === currentWord.word[wordIndex]) {
+        // correct letter fills the cup
+        wordIndex++;
+        updateWordDisplay();
+        if (wordIndex === currentWord.word.length) {
+            score += 1;
+            level = Math.max(0, level - 10);
+            updateHUD();
+            pauseGame();
+            alert(currentWord.word + ': ' + currentWord.def);
+            pickWord();
+            resumeGame();
+        }
+    } else {
+        // wrong letter: tip the cup, dump everything out, word starts over,
+        // and the spilled water raises the flood like a landed drop
+        wordIndex = 0;
+        updateWordDisplay();
+        level = Math.min(100, level + 4);
+        updateHUD();
+        dumping = true;
+        cup.classList.add('dumping');
+        setTimeout(function () {
+            cup.classList.remove('dumping');
+            dumping = false;
+        }, DUMP_TIME);
+    }
+}
+
+function landDrop(drop) {
+    drop.remove();
+    level = Math.min(100, level + 4);
+    updateHUD();
+    if (level >= 100) gameOver();
+}
+
+function drain() {
+    level = Math.max(0, level - 0.4);
+    updateHUD();
+}
+
+function pump() {
+    if (!playing || pumpBtn.disabled) return;
+    var q = makeProblem();
+    currentAnswer = q.answer;
+    mathQuestion.textContent = q.text + ' = ?';
+    mathInput.value = '';
+    mathModal.style.display = 'block';
+    pumpBtn.disabled = true;
+    mathInput.focus();
+}
+
+function checkAnswer() {
+    if (Number(mathInput.value) === currentAnswer) {
+        level = Math.max(0, level - 20);
+        updateHUD();
+    }
+    mathModal.style.display = 'none';
+    pumpBtn.textContent = 'Recharging...';
+    setTimeout(function () {
+        pumpBtn.disabled = false;
+        pumpBtn.textContent = 'Pump water (-20%)';
+    }, 3000);
+}
+
+function updateHUD() {
+    water.style.height = level + '%';
+    // float the cup on top of the water surface
+    var surfaceY = game.clientHeight * (1 - level / 100);
+    cup.style.top = (surfaceY - cup.offsetHeight) + 'px';
+    document.getElementById('score').textContent = score;
+}
+
+function endGame(title) {
+    playing = false;
+    pauseGame();
+    mathModal.style.display = 'none';
+    document.getElementById('endTitle').textContent = title;
+    var seconds = Math.round((Date.now() - startTime) / 1000);
+    document.getElementById('finalStats').textContent =
+        'You spelled ' + score + ' weather words in ' + seconds + 's.';
+    document.getElementById('gameOver').style.display = 'flex';
+    startBtn.disabled = false;
+}
+
+function gameOver() {
+    endGame('The streets flooded!');
+}
+
+function winGame() {
+    endGame('You beat the flood! ' + WIN_SCORE + ' words spelled.');
+}
+
+pickWord();
+updateHUD();
+
+</script>
+
+</body>
+</html>
